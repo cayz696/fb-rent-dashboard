@@ -9,6 +9,7 @@ export const ALL_SECTIONS = [
   { key: "buyers", label: "Юзери та Команди", href: "/buyers" },
   { key: "cards", label: "Картки FBM", href: "/cards" },
   { key: "accounts", label: "Акаунти", href: "/accounts" },
+  { key: "shop", label: "Магазин", href: "/store" },
   { key: "kanban", label: "Етапи (Канбан)", href: "/kanban" },
   { key: "import", label: "Імпорт замовлення", href: "/import" },
   { key: "adspower", label: "AdsPower", href: "/adspower" },

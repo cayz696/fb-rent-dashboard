@@ -357,6 +357,54 @@ class FinanceOverview(BaseModel):
     clover_connected: bool
 
 
+class ShopOfferIn(BaseModel):
+    title: str = Field(min_length=2, max_length=256)
+    category: str
+    geo: str = Field(min_length=2, max_length=64)
+    price: float = Field(gt=0, le=100000)
+    stock: int = Field(ge=0, le=100000)
+    tags: list[str] = []
+    active: bool = True
+    slug: str | None = None
+
+
+class ShopOfferOut(BaseModel):
+    id: uuid.UUID
+    slug: str
+    category: str
+    title: str
+    geo: str
+    price: float
+    stock: int
+    tags: list[str]
+    active: bool
+
+
+class ShopAccountsIn(BaseModel):
+    text: str = Field(min_length=1, max_length=200_000)
+
+
+class ShopAccountOut(BaseModel):
+    id: uuid.UUID
+    login: str
+    fb_user_id: str
+    status: str
+    created_at: datetime
+
+
+class ShopAccountList(BaseModel):
+    stock: int
+    total: int
+    items: list[ShopAccountOut]
+
+
+class ShopAccountsResult(BaseModel):
+    added: int
+    duplicates: int
+    errors: list[str]
+    stock: int
+
+
 # ---- import order → AdsPower
 class ImportPreviewRow(BaseModel):
     name: str

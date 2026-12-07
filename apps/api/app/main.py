@@ -16,7 +16,7 @@ from fastapi.responses import JSONResponse
 from app.core.config import settings
 from app.core.security import COOKIE, make_token, read_token, token_remaining
 
-from app.api.routes import accounts, adspower, auth, bridge, buyers, catalog, clover, dashboard, fbm, finance, imports, notifications, reports, requests, system, tasks, users
+from app.api.routes import accounts, adspower, auth, bridge, buyers, catalog, clover, dashboard, fbm, finance, imports, notifications, reports, requests, shop, system, tasks, users
 from app.core.db import SessionLocal
 from app.models import Team
 from app.services import buyers_sync, telegram_tasks
@@ -135,6 +135,7 @@ for r in (
     buyers.router,
     reports.router,
     tasks.router,
+    shop.router,
     system.router,
 ):
     app.include_router(r)

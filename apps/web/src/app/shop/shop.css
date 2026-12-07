@@ -1,0 +1,196 @@
+.shop-float {
+  min-height: 0;
+  background: transparent;
+  color: var(--text-main);
+}
+
+.shop-root summary { list-style: none; }
+.shop-root summary::-webkit-details-marker { display: none; }
+
+.shop-root {
+  --bg: #07080c;
+  --surface: #12151c;
+  --surface-hover: #181c26;
+  --surface-inset: #0c0e14;
+  --panel-border: rgba(255, 255, 255, 0.08);
+  --panel-border-hover: rgba(255, 255, 255, 0.16);
+  --border-strong: rgba(255, 255, 255, 0.14);
+  --divider: rgba(255, 255, 255, 0.06);
+  --text-main: #f4f1ea;
+  --text-muted: #a39e93;
+  --text-faint: #6f6a62;
+  --accent: #e8a23a;
+  --accent-light: #f3c27a;
+  --on-accent: #1a1206;
+  --success: #3dd68c;
+  color: var(--text-main);
+  background: var(--bg);
+  color-scheme: dark;
+  min-height: 100dvh;
+}
+
+html[data-shop-theme="light"] .shop-root,
+.shop-root[data-shop-theme="light"] {
+  --bg: #f6f4ef;
+  --surface: #ffffff;
+  --surface-hover: #f3efe8;
+  --surface-inset: #f3efe8;
+  --panel-border: rgba(28, 24, 18, 0.1);
+  --panel-border-hover: rgba(28, 24, 18, 0.18);
+  --border-strong: rgba(28, 24, 18, 0.16);
+  --divider: rgba(28, 24, 18, 0.08);
+  --text-main: #1c1915;
+  --text-muted: #5c564e;
+  --text-faint: #8a8378;
+  --accent: #b86e0a;
+  --accent-light: #8d5608;
+  --on-accent: #fffaf3;
+  --success: #0b8a5b;
+  color: var(--text-main);
+  background: var(--bg);
+  color-scheme: light;
+}
+
+.shop-header {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: var(--bg);
+  border-bottom: 1px solid var(--divider);
+}
+
+.shop-hero {
+  position: relative;
+}
+
+.shop-hero-glow {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: radial-gradient(460px 240px at 88% 0%, rgba(232, 162, 58, 0.16), transparent 70%);
+}
+
+html[data-shop-theme="light"] .shop-hero-glow {
+  background: radial-gradient(460px 240px at 88% 0%, rgba(184, 110, 10, 0.14), transparent 72%);
+}
+
+.shop-drawer {
+  position: fixed;
+  inset: 64px 0 0;
+  z-index: 25;
+  background: var(--bg);
+  padding: 12px 16px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  animation: shop-fade 0.2s ease;
+}
+
+.shop-card {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  min-height: 210px;
+  flex-direction: column;
+  border: 1px solid var(--panel-border);
+  border-radius: 20px;
+  background: var(--surface);
+  padding: 16px;
+}
+
+.shop-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(110deg, transparent 38%, rgba(232, 162, 58, 0.14) 50%, transparent 62%);
+  transform: translate3d(-130%, 0, 0);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .shop-card {
+    transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.35s ease;
+  }
+  .shop-card:hover {
+    transform: translate3d(0, -3px, 0);
+    border-color: rgba(184, 110, 10, 0.45);
+  }
+  .shop-card:hover::after {
+    animation: shop-sheen 0.7s ease;
+  }
+}
+
+.shop-rise {
+  animation: shop-rise 0.65s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.shop-tape-clip {
+  overflow: hidden;
+  border-top: 1px solid var(--divider);
+  border-bottom: 1px solid var(--divider);
+  padding: 12px 0;
+}
+
+.shop-tape {
+  display: flex;
+  width: max-content;
+  animation: shop-marquee 48s linear infinite;
+  will-change: transform;
+}
+
+.shop-tape-item {
+  margin-right: 10px;
+}
+
+.shop-file {
+  border: 1px solid var(--border-strong);
+  border-radius: 18px;
+  background: var(--surface-inset);
+}
+
+.shop-modal {
+  animation: shop-pop 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes shop-rise {
+  from { opacity: 0; transform: translate3d(0, 12px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes shop-sheen {
+  from { transform: translate3d(-130%, 0, 0); }
+  to { transform: translate3d(130%, 0, 0); }
+}
+
+@keyframes shop-marquee {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(-50%, 0, 0); }
+}
+
+@keyframes shop-pop {
+  from { opacity: 0; transform: translate3d(0, 8px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes shop-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shop-rise,
+  .shop-tape,
+  .shop-card,
+  .shop-card::after,
+  .shop-modal,
+  .shop-drawer {
+    animation: none !important;
+    transition: none !important;
+  }
+  .shop-rise,
+  .shop-modal {
+    opacity: 1;
+    transform: none;
+  }
+}

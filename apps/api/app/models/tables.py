@@ -377,6 +377,36 @@ class TelegramMessageLog(Base):
     created_at: Mapped[datetime] = ts()
 
 
+class ShopOffer(Base):
+    """Позиція вітрини магазину. Секретів акаунта тут немає: тільки назва, ціна і залишок."""
+    __tablename__ = "shop_offers"
+    id: Mapped[uuid.UUID] = pk()
+    slug: Mapped[str] = mapped_column(String(64), unique=True)
+    category: Mapped[str] = mapped_column(String(32), index=True)
+    title: Mapped[str] = mapped_column(String(256))
+    geo: Mapped[str] = mapped_column(String(64))
+    price: Mapped[Decimal] = mapped_column(Numeric(12, 2))
+    stock: Mapped[int] = mapped_column(Integer, default=0, server_default=text("0"))
+    tags: Mapped[list] = mapped_column(JSONB, default=list)
+    active: Mapped[bool] = mapped_column(Boolean, default=True, server_default=text("true"))
+    sort_order: Mapped[int] = mapped_column(Integer, default=0, server_default=text("0"))
+    created_at: Mapped[datetime] = ts()
+    accounts: Mapped[list["ShopAccount"]] = relationship(back_populates="offer", cascade="all, delete-orphan")
+
+
+class ShopAccount(Base):
+    """Один аккаунт на видачу. Рядок файлу зберігається зашифрованим, у списках його немає."""
+    __tablename__ = "shop_accounts"
+    id: Mapped[uuid.UUID] = pk()
+    offer_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("shop_offers.id", ondelete="CASCADE"), index=True)
+    login: Mapped[str] = mapped_column(String(256))
+    fb_user_id: Mapped[str] = mapped_column(String(32), unique=True)
+    payload: Mapped[str] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(String(16), default="available", server_default=text("'available'"))
+    created_at: Mapped[datetime] = ts()
+    offer: Mapped[ShopOffer] = relationship(back_populates="accounts")
+
+
 class UserNotification(Base):
     """Особисте сповіщення: призначення задачі або зміна її статусу."""
     __tablename__ = "user_notifications"
