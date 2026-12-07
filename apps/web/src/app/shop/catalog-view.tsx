@@ -7,7 +7,7 @@ import type { ShopProduct } from "./data";
 export function CatalogView({ products }: { products: ShopProduct[] }) {
   const geos = useMemo(() => ["Все", ...Array.from(new Set(products.map((item) => item.geo)))], [products]);
   const [geo, setGeo] = useState("Все");
-  const [stockOnly, setStockOnly] = useState(true);
+  const [stockOnly, setStockOnly] = useState(false);
   const [query, setQuery] = useState("");
 
   const items = products.filter((item) => {

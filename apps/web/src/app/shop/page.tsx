@@ -26,7 +26,9 @@ const FAQ = [
 
 export default async function ShopHome() {
   const offers = await loadOffers();
-  const live = offers.filter((item) => item.stock > 0 && item.category === "facebook-ads").slice(0, 6);
+  const ads = offers.filter((item) => item.category === "facebook-ads");
+  const featured = ads.find((item) => item.stock > 0) ?? ads[0];
+  const shelf = [...ads].sort((a, b) => b.stock - a.stock).slice(0, 6);
   return (
     <main>
       <section className="shop-hero mx-auto grid max-w-6xl items-end gap-10 px-4 pb-8 pt-10 md:grid-cols-[1.15fr_0.85fr] md:pb-14 md:pt-16">
@@ -48,15 +50,15 @@ export default async function ShopHome() {
             </Link>
           </div>
         </div>
-        {live[0] ? (
-        <Link href={`/shop/p/${live[0].slug}`} className="shop-card shop-rise relative block min-h-0" style={{ animationDelay: "80ms" }}>
+        {featured ? (
+        <Link href={`/shop/p/${featured.slug}`} className="shop-card shop-rise relative block min-h-0" style={{ animationDelay: "80ms" }}>
           <div className="flex items-center justify-between text-[12px] text-faint">
-            <span>Сейчас в наличии</span>
-            <span className="text-success">{live[0].stock} шт.</span>
+            <span>{featured.stock > 0 ? "Сейчас в наличии" : "Позиция каталога"}</span>
+            <span className={featured.stock > 0 ? "text-success" : "text-faint"}>{featured.stock > 0 ? `${featured.stock} шт.` : "нет в наличии"}</span>
           </div>
-          <h2 className="mt-4 text-[26px] font-semibold leading-tight tracking-tight">{live[0].title}</h2>
+          <h2 className="mt-4 text-[26px] font-semibold leading-tight tracking-tight">{featured.title}</h2>
           <div className="mt-4 flex flex-wrap gap-1.5">
-            {live[0].tags.map((tag) => (
+            {featured.tags.map((tag) => (
               <span key={tag} className="rounded-full border border-line px-2 py-0.5 text-[11px] text-muted">{tag}</span>
             ))}
           </div>
@@ -68,7 +70,7 @@ export default async function ShopHome() {
         ) : null}
       </section>
 
-      <PriceTape products={offers.filter((item) => item.category === "facebook-ads")} />
+      <PriceTape products={ads} />
 
       <section className="mx-auto max-w-6xl px-4 py-12">
         <div className="flex items-end justify-between gap-4">
@@ -76,7 +78,8 @@ export default async function ShopHome() {
         </div>
         <div className="mt-5 flex gap-3 overflow-x-auto pb-1 md:grid md:grid-cols-5 md:overflow-visible">
           {CATEGORIES.map((category) => {
-            const count = offers.filter((item) => item.category === category.slug && item.stock > 0).length;
+            const rows = offers.filter((item) => item.category === category.slug);
+            const ready = rows.filter((item) => item.stock > 0).length;
             return (
               <Link
                 key={category.slug}
@@ -85,7 +88,7 @@ export default async function ShopHome() {
               >
                 <div className="text-[18px] font-semibold tracking-tight">{category.title}</div>
                 <p className="mt-1 text-[13px] text-muted">{category.text}</p>
-                <p className="mt-4 font-mono text-[12px] text-accent-light">{count} в наличии</p>
+                <p className="mt-4 font-mono text-[12px] text-accent-light">{rows.length} позиций{ready ? ` · ${ready} в наличии` : ""}</p>
               </Link>
             );
           })}
@@ -96,14 +99,14 @@ export default async function ShopHome() {
         <div className="flex items-end justify-between gap-4">
           <div>
             <h2 className="text-[28px] font-semibold tracking-tight">Facebook ADS</h2>
-            <p className="mt-1 text-[14px] text-muted">Позиции, которые можно забрать сейчас.</p>
+            <p className="mt-1 text-[14px] text-muted">Гео, цена и состав. Остаток обновляется из дашборда.</p>
           </div>
           <Link href="/shop/c/facebook-ads" className="shrink-0 text-[13px] font-semibold text-accent">
             Все
           </Link>
         </div>
         <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {live.map((product) => (
+          {shelf.map((product) => (
             <ProductCard key={product.slug} product={product} />
           ))}
         </div>

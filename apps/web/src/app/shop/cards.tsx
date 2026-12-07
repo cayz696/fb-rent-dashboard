@@ -36,7 +36,7 @@ export function ProductCard({ product }: { product: ShopProduct }) {
 }
 
 export function PriceTape({ products }: { products: ShopProduct[] }) {
-  const row = products.filter((item) => item.stock > 0);
+  const row = products.length ? products : [];
   const loop = [...row, ...row];
   return (
     <div className="shop-tape-clip" aria-hidden>
