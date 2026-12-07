@@ -407,6 +407,23 @@ class ShopAccount(Base):
     offer: Mapped[ShopOffer] = relationship(back_populates="accounts")
 
 
+class ShopOrder(Base):
+    """Замовлення вітрини. Секретів акаунта тут немає: лише позиція, кількість і контакт."""
+    __tablename__ = "shop_orders"
+    id: Mapped[uuid.UUID] = pk()
+    offer_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("shop_offers.id", ondelete="SET NULL"), index=True)
+    title: Mapped[str] = mapped_column(String(256))
+    geo: Mapped[str] = mapped_column(String(64))
+    qty: Mapped[int] = mapped_column(Integer)
+    price: Mapped[Decimal] = mapped_column(Numeric(12, 2))
+    total: Mapped[Decimal] = mapped_column(Numeric(12, 2))
+    buyer: Mapped[str] = mapped_column(String(128), default="", server_default=text("''"))
+    contact: Mapped[str] = mapped_column(String(128), default="", server_default=text("''"))
+    note: Mapped[str] = mapped_column(Text, default="", server_default=text("''"))
+    status: Mapped[str] = mapped_column(String(16), default="new", server_default=text("'new'"), index=True)
+    created_at: Mapped[datetime] = ts()
+
+
 class UserNotification(Base):
     """Особисте сповіщення: призначення задачі або зміна її статусу."""
     __tablename__ = "user_notifications"

@@ -87,6 +87,43 @@ def test_accounts_are_counted_and_secrets_stay_hidden(admin, client):
     assert admin.get(f"/api/shop/offers/{offer_id}/accounts").json()["stock"] == 1
 
 
+def test_duplicate_title_is_rejected_and_order_lands_in_shop(admin):
+    first = admin.post("/api/shop/offers", json={
+        "title": "🇺🇦 FB + FP (14day+) БЕЗ SIM",
+        "category": "facebook-ads",
+        "geo": "Украина",
+        "price": 14.5,
+        "stock": 0,
+    })
+    assert first.status_code == 201, first.text
+    again = admin.post("/api/shop/offers", json={
+        "title": "FB + FP (14day+) БЕЗ SIM",
+        "category": "facebook-ads",
+        "geo": "Украина",
+        "price": 10,
+        "stock": 0,
+    })
+    assert again.status_code == 409, again.text
+
+    order = admin.post("/api/shop/orders", json={
+        "offer_id": first.json()["id"],
+        "qty": 2,
+        "buyer": "Олег",
+        "contact": "12345",
+        "note": "після оплати",
+    })
+    assert order.status_code == 201, order.text
+    assert order.json()["total"] == 29.0
+    assert order.json()["status"] == "new"
+    assert admin.get("/api/shop/orders/summary").json()["new"] == 1
+    listed = admin.get("/api/shop/orders?status=new")
+    assert listed.status_code == 200
+    assert listed.json()[0]["buyer"] == "Олег"
+    moved = admin.patch(f"/api/shop/orders/{order.json()['id']}", json={"status": "work"})
+    assert moved.status_code == 200
+    assert admin.get("/api/shop/orders/summary").json()["new"] == 0
+
+
 def test_viewer_cannot_create(viewer):
     res = viewer.post("/api/shop/offers", json={
         "title": "viewer lot",

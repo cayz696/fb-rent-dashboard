@@ -110,6 +110,8 @@ export function Sidebar({ user, mobileOpen = false, onNavigate }: { user: User; 
   ];
 
   const openTasksCount = tasksOv ? tasksOv.stats.inbox + tasksOv.stats.todo + tasksOv.stats.in_progress : undefined;
+  const shopOn = hasSectionAccess(user, "shop");
+  const { data: shopOrders } = useSWR<{ new: number }>(shopOn ? "/api/shop/orders/summary" : null, fetcher, { refreshInterval: 20000 });
 
   const allItems = [
     { key: "dashboard", href: "/dashboard", label: "Дашборд", icon: LayoutGrid },
@@ -124,7 +126,7 @@ export function Sidebar({ user, mobileOpen = false, onNavigate }: { user: User; 
       icon: Wallet,
       count: d ? Object.entries(d.funnel).reduce((s, [, v]) => s + v, 0) : undefined,
     },
-    { key: "shop", href: "/store", label: "Магазин", icon: ShoppingBag },
+    { key: "shop", href: "/store", label: "Магазин", icon: ShoppingBag, badge: shopOrders?.new || undefined },
     { key: "kanban", href: "/kanban", label: "Етапи (Канбан)", icon: Columns3 },
     { key: "import", href: "/import", label: "Імпорт замовлення", icon: Upload },
     { key: "adspower", href: "/adspower", label: "AdsPower", icon: MonitorPlay },
@@ -206,30 +208,57 @@ export function Sidebar({ user, mobileOpen = false, onNavigate }: { user: User; 
       </div>
 
       <nav className="flex flex-1 flex-col gap-1 overflow-y-auto pr-1">
-        {items.map(({ href, label, icon: Icon, count, badge }) => {
+        {items.map(({ href, label, icon: Icon, count, badge, key }) => {
           const active = path === href || path.startsWith(href + "/");
           return (
-            <Link
-              key={href}
-              href={href}
-              onClick={onNavigate}
-              aria-current={active ? "page" : undefined}
-              className={cn(
-                "flex items-center gap-3 rounded-md border border-transparent px-3.5 py-2.5 text-[15px] transition",
-                active
-                  ? "border-line-strong bg-surface-active font-semibold text-main"
-                  : "text-muted hover:bg-surface-hover hover:text-main",
-              )}
-            >
-              <Icon size={18} className={active ? "text-accent" : ""} />
-              <span className="flex-1 truncate">{label}</span>
-              {count !== undefined && <span className="font-mono text-[12.5px] text-faint">{count}</span>}
-              {badge !== undefined && (
-                <span className="rounded-full bg-accent px-2.5 py-0.5 font-mono text-[11.5px] font-bold text-on-accent">
-                  {badge}
-                </span>
-              )}
-            </Link>
+            <div key={href}>
+              <Link
+                href={href}
+                onClick={onNavigate}
+                aria-current={active ? "page" : undefined}
+                className={cn(
+                  "flex items-center gap-3 rounded-md border border-transparent px-3.5 py-2.5 text-[15px] transition",
+                  active
+                    ? "border-line-strong bg-surface-active font-semibold text-main"
+                    : "text-muted hover:bg-surface-hover hover:text-main",
+                )}
+              >
+                <Icon size={18} className={active ? "text-accent" : ""} />
+                <span className="flex-1 truncate">{label}</span>
+                {count !== undefined && <span className="font-mono text-[12.5px] text-faint">{count}</span>}
+                {badge !== undefined && (
+                  <span className="rounded-full bg-accent px-2.5 py-0.5 font-mono text-[11.5px] font-bold text-on-accent">
+                    {badge}
+                  </span>
+                )}
+              </Link>
+              {key === "shop" && active ? (
+                <div className="mb-1 ml-9 mt-1 flex flex-col gap-0.5">
+                  {[
+                    { href: "/store", label: "Позиції" },
+                    { href: "/store/orders", label: "Замовлення", badge: shopOrders?.new || undefined },
+                  ].map((sub) => {
+                    const subActive = sub.href === "/store" ? path === "/store" : path.startsWith(sub.href);
+                    return (
+                      <Link
+                        key={sub.href}
+                        href={sub.href}
+                        onClick={onNavigate}
+                        className={cn(
+                          "flex items-center gap-2 rounded-md px-3 py-1.5 text-[13px]",
+                          subActive ? "font-semibold text-main" : "text-muted hover:text-main",
+                        )}
+                      >
+                        <span className="flex-1">{sub.label}</span>
+                        {"badge" in sub && sub.badge ? (
+                          <span className="rounded-full bg-accent px-2 py-0.5 font-mono text-[11px] font-bold text-on-accent">{sub.badge}</span>
+                        ) : null}
+                      </Link>
+                    );
+                  })}
+                </div>
+              ) : null}
+            </div>
           );
         })}
       </nav>

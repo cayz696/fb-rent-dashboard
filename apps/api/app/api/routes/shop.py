@@ -10,14 +10,27 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import can_write, current_user, has_section
 from app.core.db import get_db
-from app.models import ShopAccount, ShopOffer, User
-from app.schemas.api import ShopAccountList, ShopAccountOut, ShopAccountsIn, ShopAccountsResult, ShopOfferIn, ShopOfferOut
+from app.models import ShopAccount, ShopOffer, ShopOrder, User
+from app.schemas.api import (
+    ShopAccountList,
+    ShopAccountOut,
+    ShopAccountsIn,
+    ShopAccountsResult,
+    ShopOfferIn,
+    ShopOfferOut,
+    ShopOrderIn,
+    ShopOrderOut,
+    ShopOrderPatch,
+    ShopOrderSummary,
+)
 from app.services.shop_vault import delivery_line, mask_login, parse_account_line, seal
 
 router = APIRouter(prefix="/api/shop", tags=["shop"])
 
 CATEGORIES = {"facebook-ads", "autoreg", "fp", "bm", "rk"}
+ORDER_STATUSES = {"new", "work", "done", "cancelled"}
 _SLUG = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+_FLAG = re.compile(r"[\U0001F1E6-\U0001F1FF]")
 
 
 def _out(row: ShopOffer, stock: int | None = None) -> ShopOfferOut:
@@ -31,6 +44,7 @@ def _out(row: ShopOffer, stock: int | None = None) -> ShopOfferOut:
         stock=row.stock if stock is None else stock,
         tags=list(row.tags or []),
         active=row.active,
+        created_at=row.created_at,
     )
 
 
@@ -94,9 +108,22 @@ def _slug_for(db: Session, title: str, requested: str | None, current: uuid.UUID
     return slug
 
 
+def _norm_title(title: str) -> str:
+    return re.sub(r"\s+", " ", _FLAG.sub("", title)).strip().casefold()
+
+
+def _ensure_unique_title(db: Session, title: str, current: uuid.UUID | None) -> None:
+    norm = _norm_title(title)
+    rows = db.scalars(select(ShopOffer).where(ShopOffer.id != current)).all()
+    for other in rows:
+        if _norm_title(other.title) == norm:
+            raise HTTPException(409, f"Така назва вже є: {other.title}")
+
+
 def _apply(row: ShopOffer, body: ShopOfferIn, db: Session, current: uuid.UUID | None) -> None:
     if body.category not in CATEGORIES:
         raise HTTPException(422, "Невідомий розділ")
+    _ensure_unique_title(db, body.title, current)
     row.slug = _slug_for(db, body.title, body.slug, current)
     row.category = body.category
     row.title = body.title.strip()
@@ -271,3 +298,80 @@ def delete_account(
     if offer:
         _recount(db, offer)
     db.commit()
+
+
+def _order_out(row: ShopOrder) -> ShopOrderOut:
+    return ShopOrderOut(
+        id=row.id,
+        offer_id=row.offer_id,
+        title=row.title,
+        geo=row.geo,
+        qty=row.qty,
+        price=float(row.price),
+        total=float(row.total),
+        buyer=row.buyer or "",
+        contact=row.contact or "",
+        note=row.note or "",
+        status=row.status,
+        created_at=row.created_at,
+    )
+
+
+@router.get("/orders/summary", response_model=ShopOrderSummary)
+def order_summary(db: Session = Depends(get_db), _: User = Depends(shop_reader)):
+    new = int(db.scalar(select(func.count()).select_from(ShopOrder).where(ShopOrder.status == "new")) or 0)
+    return ShopOrderSummary(new=new)
+
+
+@router.get("/orders", response_model=list[ShopOrderOut])
+def list_orders(status: str | None = None, db: Session = Depends(get_db), _: User = Depends(shop_reader)):
+    if status and status not in ORDER_STATUSES:
+        raise HTTPException(422, "Невідомий статус")
+    query = select(ShopOrder).order_by(ShopOrder.created_at.desc())
+    if status:
+        query = query.where(ShopOrder.status == status)
+    return [_order_out(row) for row in db.scalars(query.limit(300)).all()]
+
+
+@router.post("/orders", response_model=ShopOrderOut, status_code=201)
+def create_order(body: ShopOrderIn, db: Session = Depends(get_db), _: User = Depends(shop_writer)):
+    offer = db.get(ShopOffer, body.offer_id)
+    if not offer:
+        raise HTTPException(404, "Позицію не знайдено")
+    total = round(float(offer.price) * body.qty, 2)
+    row = ShopOrder(
+        offer_id=offer.id,
+        title=offer.title,
+        geo=offer.geo,
+        qty=body.qty,
+        price=offer.price,
+        total=total,
+        buyer=body.buyer.strip(),
+        contact=body.contact.strip(),
+        note=body.note.strip(),
+        status="new",
+    )
+    db.add(row)
+    db.commit()
+    db.refresh(row)
+    return _order_out(row)
+
+
+@router.patch("/orders/{order_id}", response_model=ShopOrderOut)
+def update_order(order_id: uuid.UUID, body: ShopOrderPatch, db: Session = Depends(get_db), _: User = Depends(shop_writer)):
+    row = db.get(ShopOrder, order_id)
+    if not row:
+        raise HTTPException(404, "Замовлення не знайдено")
+    if body.status is not None:
+        if body.status not in ORDER_STATUSES:
+            raise HTTPException(422, "Невідомий статус")
+        row.status = body.status
+    if body.buyer is not None:
+        row.buyer = body.buyer.strip()
+    if body.contact is not None:
+        row.contact = body.contact.strip()
+    if body.note is not None:
+        row.note = body.note.strip()
+    db.commit()
+    db.refresh(row)
+    return _order_out(row)

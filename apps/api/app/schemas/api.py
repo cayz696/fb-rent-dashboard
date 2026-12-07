@@ -378,6 +378,41 @@ class ShopOfferOut(BaseModel):
     stock: int
     tags: list[str]
     active: bool
+    created_at: datetime
+
+
+class ShopOrderIn(BaseModel):
+    offer_id: uuid.UUID
+    qty: int = Field(ge=1, le=1000)
+    buyer: str = Field(default="", max_length=128)
+    contact: str = Field(default="", max_length=128)
+    note: str = Field(default="", max_length=2000)
+
+
+class ShopOrderPatch(BaseModel):
+    status: str | None = None
+    buyer: str | None = Field(default=None, max_length=128)
+    contact: str | None = Field(default=None, max_length=128)
+    note: str | None = Field(default=None, max_length=2000)
+
+
+class ShopOrderOut(BaseModel):
+    id: uuid.UUID
+    offer_id: uuid.UUID | None
+    title: str
+    geo: str
+    qty: int
+    price: float
+    total: float
+    buyer: str
+    contact: str
+    note: str
+    status: str
+    created_at: datetime
+
+
+class ShopOrderSummary(BaseModel):
+    new: int
 
 
 class ShopAccountsIn(BaseModel):
