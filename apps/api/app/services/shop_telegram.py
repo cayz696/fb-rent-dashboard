@@ -4,6 +4,7 @@ import hashlib
 import hmac
 import json
 import logging
+import threading
 import time
 from urllib.parse import parse_qsl
 
@@ -135,3 +136,46 @@ def send_order_document(
 def notify_admin(text: str) -> None:
     for chat in admin_chat_ids():
         send_tg_message(chat, text)
+
+
+def broadcast_restock(
+    telegram_ids: list[int],
+    offer_id: str,
+    offer_slug: str,
+    title: str,
+    geo: str,
+    price: float,
+    added: int,
+    stock: int,
+    webapp_url: str = "",
+) -> None:
+    """Асинхронна розсилка клієнтам у Telegram-бот про поповнення складу позиції."""
+    if not bot_token() or not telegram_ids or added <= 0:
+        return
+
+    text = (
+        f"🔥 <b>Пополнение склада!</b>\n\n"
+        f"<b>{title}</b>\n"
+        f"ГЕО: {geo} · Цена: <b>{price:.2f} USDT</b>\n"
+        f"Добавлено: <b>+{added} шт.</b> (в наличии: <b>{stock} шт.</b>)"
+    )
+    buttons: list[list[dict]] = []
+    base = (webapp_url or "").rstrip("/")
+    if base.startswith("https://"):
+        product_url = f"{base}/p/{offer_slug}" if base.endswith("/shop") else f"{base}/shop/p/{offer_slug}"
+        buttons.append([{"text": "🛍 Открыть в Mini App", "web_app": {"url": product_url}}])
+    buttons.append([{"text": "📦 Купить в боте", "callback_data": f"offer:{offer_id}:1"}])
+    markup = {"inline_keyboard": buttons}
+
+    unique_ids = list(dict.fromkeys(int(tid) for tid in telegram_ids if tid))
+
+    def _run():
+        sent = 0
+        for tid in unique_ids:
+            ok, _ = send_tg_message(tid, text, reply_markup=markup)
+            if ok:
+                sent += 1
+            time.sleep(0.05)
+        log.info("restock broadcast for %s: sent %d/%d", offer_slug, sent, len(unique_ids))
+
+    threading.Thread(target=_run, daemon=True).start()

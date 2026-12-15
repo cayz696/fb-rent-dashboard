@@ -8,7 +8,7 @@ from decimal import Decimal
 
 import httpx
 from fastapi import HTTPException
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
@@ -34,6 +34,7 @@ DEFAULT_SETTINGS = {
     "bot_username": "",
     "webapp_url": "",
     "low_stock_threshold": 5,
+    "notify_restock": True,
 }
 
 
@@ -307,25 +308,53 @@ def _fetch_ton_transfers(wallet: str) -> list[tuple[str, Decimal, int]]:
 
 
 def poll_blockchain_deposits(db: Session) -> int:
-    """Перевіряє всі активні pending-поповнення по налаштованих гаманцях."""
+    """Перевіряє активні (та нещодавно прострочені до 2г) USDT-поповнення і чистить старі неоплачені > 24г."""
     now = datetime.now(timezone.utc)
-    pending = list(db.scalars(select(ShopDeposit).where(ShopDeposit.status == "pending")).all())
-    if not pending:
-        return 0
 
+    # 1. Видаляємо неоплачені прострочені заявки старші за 24 години
+    cutoff = now - timedelta(hours=24)
+    deleted = db.execute(
+        delete(ShopDeposit).where(ShopDeposit.status == "expired", ShopDeposit.created_at < cutoff)
+    ).rowcount
+    if deleted:
+        db.commit()
+
+    # 2. Переводимо прострочені pending -> expired
+    pending = list(db.scalars(select(ShopDeposit).where(ShopDeposit.status == "pending")).all())
+    changed = False
     active: list[ShopDeposit] = []
     for dep in pending:
         if dep.expires_at < now:
             dep.status = "expired"
+            changed = True
         else:
             active.append(dep)
-    if len(active) != len(pending):
+    if changed:
         db.commit()
-    if not active:
+
+    # 3. Також даємо grace-період 2 години для запізнілих переказів (якщо цю суму ще не зайняв новий pending)
+    grace_since = now - timedelta(hours=2)
+    recent_expired = list(
+        db.scalars(
+            select(ShopDeposit).where(
+                ShopDeposit.status == "expired",
+                ShopDeposit.expires_at >= grace_since,
+                ShopDeposit.tx_hash.is_(None),
+            )
+        ).all()
+    )
+    active_keys = {(d.network, d.wallet_address, Decimal(str(d.exact_amount)).quantize(Decimal("0.01"))) for d in active}
+    candidates = list(active)
+    for dep in recent_expired:
+        key = (dep.network, dep.wallet_address, Decimal(str(dep.exact_amount)).quantize(Decimal("0.01")))
+        if key not in active_keys:
+            candidates.append(dep)
+
+    if not candidates:
         return 0
 
     by_wallet: dict[tuple[str, str], list[ShopDeposit]] = {}
-    for dep in active:
+    for dep in candidates:
         by_wallet.setdefault((dep.network, dep.wallet_address), []).append(dep)
 
     credited = 0
@@ -347,7 +376,7 @@ def poll_blockchain_deposits(db: Session) -> int:
             if db.scalar(select(ShopDeposit.id).where(ShopDeposit.tx_hash == tx_hash)):
                 continue
             for dep in deps:
-                if dep.status != "pending":
+                if dep.status in ("paid", "manual"):
                     continue
                 created_ms = int(dep.created_at.timestamp() * 1000) - 60_000
                 if ts_ms and ts_ms < created_ms:

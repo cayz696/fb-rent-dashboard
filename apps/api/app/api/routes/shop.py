@@ -55,7 +55,7 @@ from app.services.shop_payments import (
     poll_blockchain_deposits,
     save_shop_settings,
 )
-from app.services.shop_telegram import validate_webapp_init_data
+from app.services.shop_telegram import broadcast_restock, validate_webapp_init_data
 from app.services.shop_vault import delivery_line, mask_login, parse_account_line, seal
 
 router = APIRouter(prefix="/api/shop", tags=["shop"])
@@ -310,6 +310,21 @@ def add_accounts(offer_id: uuid.UUID, body: ShopAccountsIn, db: Session = Depend
         raise HTTPException(409, "Такий профіль уже є")
     stock = _recount(db, offer)
     db.commit()
+    if added > 0 and offer.active:
+        cfg = get_shop_settings(db)
+        if cfg.get("notify_restock", True):
+            tg_ids = list(db.scalars(select(ShopCustomer.telegram_id)).all())
+            broadcast_restock(
+                telegram_ids=tg_ids,
+                offer_id=str(offer.id),
+                offer_slug=offer.slug,
+                title=offer.title,
+                geo=offer.geo,
+                price=float(offer.price),
+                added=added,
+                stock=stock,
+                webapp_url=str(cfg.get("webapp_url") or ""),
+            )
     return ShopAccountsResult(added=added, duplicates=duplicates, errors=errors[:20], stock=stock)
 
 
@@ -411,7 +426,8 @@ def current_customer(request: Request, db: Session = Depends(get_db)) -> ShopCus
 def order_summary(db: Session = Depends(get_db), _: User = Depends(shop_reader)):
     from datetime import datetime, timedelta, timezone
 
-    since = datetime.now(timezone.utc) - timedelta(hours=24)
+    now = datetime.now(timezone.utc)
+    since = now - timedelta(hours=24)
     new = int(db.scalar(select(func.count()).select_from(ShopOrder).where(ShopOrder.status == "new")) or 0)
     recent_sales = int(
         db.scalar(
@@ -422,7 +438,12 @@ def order_summary(db: Session = Depends(get_db), _: User = Depends(shop_reader))
         or 0
     )
     pending_deposits = int(
-        db.scalar(select(func.count()).select_from(ShopDeposit).where(ShopDeposit.status == "pending")) or 0
+        db.scalar(
+            select(func.count())
+            .select_from(ShopDeposit)
+            .where(ShopDeposit.status == "pending", ShopDeposit.expires_at > now)
+        )
+        or 0
     )
     recent_deposits = int(
         db.scalar(

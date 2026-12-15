@@ -18,6 +18,7 @@ type ShopSettings = {
   bot_username: string;
   webapp_url: string;
   low_stock_threshold: number;
+  notify_restock: boolean;
   bot_configured: boolean;
 };
 
@@ -53,6 +54,7 @@ export default function StoreSettingsPage() {
           bot_username: form.bot_username,
           webapp_url: form.webapp_url,
           low_stock_threshold: Number(form.low_stock_threshold),
+          notify_restock: Boolean(form.notify_restock),
         },
       });
       setForm(updated);
@@ -124,6 +126,15 @@ export default function StoreSettingsPage() {
                 <Input type="number" min="0" value={form.low_stock_threshold} onChange={(e) => setForm({ ...form, low_stock_threshold: Number(e.target.value) })} />
               </Field>
             </div>
+            <label className="flex cursor-pointer items-center gap-2.5 text-[13px] text-muted">
+              <input
+                type="checkbox"
+                checked={form.notify_restock ?? true}
+                onChange={(e) => setForm({ ...form, notify_restock: e.target.checked })}
+                className="size-4 accent-amber-500"
+              />
+              <span>Сповіщати клієнтів у Telegram-боті про нові акаунти на складі</span>
+            </label>
             <ErrorNote>{error}</ErrorNote>
             {saved ? <p className="text-[13px] text-emerald-400">Налаштування збережено.</p> : null}
             {write ? (

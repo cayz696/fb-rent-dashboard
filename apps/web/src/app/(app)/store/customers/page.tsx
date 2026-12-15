@@ -152,8 +152,8 @@ export default function StoreCustomersPage() {
                         {new Date(d.created_at).toLocaleString("uk-UA", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}
                       </div>
                     </div>
-                    {write && d.status === "pending" ? (
-                      <Button variant="primary" onClick={() => confirmDeposit(d)}>
+                    {write && (d.status === "pending" || d.status === "expired") ? (
+                      <Button variant={d.status === "pending" ? "primary" : "ghost"} onClick={() => confirmDeposit(d)}>
                         Зарахувати
                       </Button>
                     ) : null}

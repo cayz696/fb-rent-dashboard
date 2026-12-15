@@ -496,6 +496,7 @@ class ShopSettingsIn(BaseModel):
     bot_username: str | None = None
     webapp_url: str | None = None
     low_stock_threshold: int | None = Field(default=None, ge=0, le=1000)
+    notify_restock: bool | None = None
 
 
 class ShopAccountsIn(BaseModel):

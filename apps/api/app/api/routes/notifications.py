@@ -123,7 +123,7 @@ def notifications(db: Session = Depends(get_db), _: User = Depends(current_user)
                         link="/store/customers",
                         created_at=d.paid_at or d.created_at,
                     ))
-                else:
+                elif d.expires_at > now:
                     items.append(Notification(
                         type="shop_deposit_pending",
                         severity="warning",
