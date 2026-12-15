@@ -418,6 +418,11 @@ class ShopOrderOut(BaseModel):
 
 class ShopOrderSummary(BaseModel):
     new: int
+    recent_sales: int = 0
+    pending_deposits: int = 0
+    recent_deposits: int = 0
+    latest_order_at: datetime | None = None
+    latest_deposit_at: datetime | None = None
 
 
 class ShopCustomerOut(BaseModel):

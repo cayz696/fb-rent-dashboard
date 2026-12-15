@@ -8,9 +8,9 @@ from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.api.deps import current_user
+from app.api.deps import current_user, has_section
 from app.core.db import get_db
-from app.models import BridgeCommand, Client, CommandStatus, Request, RequestStatus, User, UserNotification
+from app.models import BridgeCommand, Client, CommandStatus, Request, RequestStatus, ShopCustomer, ShopDeposit, ShopOrder, User, UserNotification
 from app.services import signals as signals_svc
 
 router = APIRouter(prefix="/api", tags=["notifications"])
@@ -71,6 +71,67 @@ def notifications(db: Session = Depends(get_db), _: User = Depends(current_user)
             message=f"{c.command}: {(c.result or {}).get('error', '')}"[:160],
             link=None, created_at=c.done_at or now,
         ))
+
+    # замовлення, продажі та поповнення USDT з магазину за 48 годин
+    if has_section(_, "shop"):
+        shop_since = now - timedelta(hours=48)
+        shop_orders = db.scalars(
+            select(ShopOrder)
+            .where(ShopOrder.created_at >= shop_since)
+            .order_by(ShopOrder.created_at.desc())
+            .limit(25)
+        ).all()
+        for o in shop_orders:
+            num = f"#{o.order_number}" if o.order_number else ""
+            if o.delivery_status == "failed":
+                sev = "danger"
+                title = f"Магазин: помилка видачі {num}".strip()
+            elif o.status == "new":
+                sev = "warning"
+                title = f"Магазин: нове замовлення {num} (+{float(o.total):.2f} $)".strip()
+            else:
+                sev = "success"
+                title = f"Магазин: продаж {num} (+{float(o.total):.2f} $)".strip()
+            buyer = o.contact or o.buyer or "покупець"
+            items.append(Notification(
+                type="shop_order",
+                severity=sev,
+                title=title,
+                message=f"{o.title} × {o.qty} шт. · {buyer}",
+                link="/store/orders",
+                created_at=o.created_at,
+            ))
+
+        shop_deps = db.scalars(
+            select(ShopDeposit)
+            .where(ShopDeposit.created_at >= shop_since, ShopDeposit.status.in_(["pending", "paid", "manual"]))
+            .order_by(ShopDeposit.created_at.desc())
+            .limit(20)
+        ).all()
+        if shop_deps:
+            c_ids = list({d.customer_id for d in shop_deps})
+            custs = {c.id: c for c in db.scalars(select(ShopCustomer).where(ShopCustomer.id.in_(c_ids))).all()}
+            for d in shop_deps:
+                c = custs.get(d.customer_id)
+                who = (f"@{c.username}" if c and c.username else (c.first_name if c and c.first_name else (f"tg:{c.telegram_id}" if c else "покупець")))
+                if d.status in ("paid", "manual"):
+                    items.append(Notification(
+                        type="shop_payment",
+                        severity="success",
+                        title=f"Оплата +{float(d.base_amount):.2f} USDT ({d.network})",
+                        message=f"Баланс поповнено · {who}",
+                        link="/store/customers",
+                        created_at=d.paid_at or d.created_at,
+                    ))
+                else:
+                    items.append(Notification(
+                        type="shop_deposit_pending",
+                        severity="warning",
+                        title=f"Заявка на оплату {float(d.exact_amount):.2f} USDT ({d.network})",
+                        message=f"Очікує переказ · {who}",
+                        link="/store/customers",
+                        created_at=d.created_at,
+                    ))
 
     personal = db.scalars(
         select(UserNotification)

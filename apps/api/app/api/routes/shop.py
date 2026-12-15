@@ -409,8 +409,39 @@ def current_customer(request: Request, db: Session = Depends(get_db)) -> ShopCus
 
 @router.get("/orders/summary", response_model=ShopOrderSummary)
 def order_summary(db: Session = Depends(get_db), _: User = Depends(shop_reader)):
+    from datetime import datetime, timedelta, timezone
+
+    since = datetime.now(timezone.utc) - timedelta(hours=24)
     new = int(db.scalar(select(func.count()).select_from(ShopOrder).where(ShopOrder.status == "new")) or 0)
-    return ShopOrderSummary(new=new)
+    recent_sales = int(
+        db.scalar(
+            select(func.count())
+            .select_from(ShopOrder)
+            .where(ShopOrder.status != "cancelled", ShopOrder.created_at >= since)
+        )
+        or 0
+    )
+    pending_deposits = int(
+        db.scalar(select(func.count()).select_from(ShopDeposit).where(ShopDeposit.status == "pending")) or 0
+    )
+    recent_deposits = int(
+        db.scalar(
+            select(func.count())
+            .select_from(ShopDeposit)
+            .where(ShopDeposit.status.in_(["paid", "manual"]), ShopDeposit.paid_at >= since)
+        )
+        or 0
+    )
+    latest_order_at = db.scalar(select(func.max(ShopOrder.created_at)))
+    latest_deposit_at = db.scalar(select(func.max(ShopDeposit.created_at)))
+    return ShopOrderSummary(
+        new=new,
+        recent_sales=recent_sales,
+        pending_deposits=pending_deposits,
+        recent_deposits=recent_deposits,
+        latest_order_at=latest_order_at,
+        latest_deposit_at=latest_deposit_at,
+    )
 
 
 @router.get("/orders", response_model=list[ShopOrderOut])

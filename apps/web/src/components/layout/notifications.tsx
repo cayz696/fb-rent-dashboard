@@ -10,16 +10,25 @@ interface Notification { type: string; severity: string; title: string; message:
 interface NotifView { count: number; items: Notification[] }
 
 const SEEN_KEY = "fbr_notif_seen";
-const dot = (s: string) => (s === "danger" ? "var(--danger)" : s === "warning" ? "var(--warning)" : "var(--info)");
+const TOAST_KEY = "fbr_shop_toast_ts";
+const dot = (s: string) =>
+  s === "danger"
+    ? "var(--danger)"
+    : s === "warning"
+      ? "var(--warning)"
+      : s === "success"
+        ? "var(--success)"
+        : "var(--info)";
 
 function readSeen(): number {
   try { return Number(localStorage.getItem(SEEN_KEY)) || 0; } catch { return 0; }
 }
 
 export function NotificationsBell() {
-  const { data } = useSWR<NotifView>("/api/notifications", fetcher, { refreshInterval: 20000 });
+  const { data } = useSWR<NotifView>("/api/notifications", fetcher, { refreshInterval: 15000 });
   const [open, setOpen] = useState(false);
   const [seen, setSeen] = useState(0);
+  const [toast, setToast] = useState<Notification | null>(null);
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => { setSeen(readSeen()); }, []);
@@ -31,6 +40,25 @@ export function NotificationsBell() {
 
   const items = data?.items ?? [];
   const unread = items.filter((i) => new Date(i.created_at).getTime() > seen).length;
+
+  useEffect(() => {
+    const shopEvents = items.filter((i) => i.type === "shop_order" || i.type === "shop_payment" || i.type === "shop_deposit_pending");
+    if (!shopEvents.length) return;
+    const latest = shopEvents[0];
+    const ts = new Date(latest.created_at).getTime();
+    let lastShown = 0;
+    try { lastShown = Number(localStorage.getItem(TOAST_KEY)) || 0; } catch {}
+    if (!lastShown) {
+      try { localStorage.setItem(TOAST_KEY, String(ts)); } catch {}
+      return;
+    }
+    if (ts > lastShown) {
+      try { localStorage.setItem(TOAST_KEY, String(ts)); } catch {}
+      setToast(latest);
+      const timer = setTimeout(() => setToast(null), 9000);
+      return () => clearTimeout(timer);
+    }
+  }, [items]);
 
   function toggle() {
     setOpen((o) => {
@@ -74,6 +102,29 @@ export function NotificationsBell() {
                 ? <Link key={i} href={n.link} onClick={() => setOpen(false)} className="block border-b border-divider last:border-0">{body}</Link>
                 : <div key={i} className="border-b border-divider last:border-0">{body}</div>;
             })}
+          </div>
+        </div>
+      )}
+      {toast && (
+        <div className="fixed bottom-4 right-4 z-[120] w-80 max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl border border-accent/50 bg-surface shadow-[0_14px_44px_rgba(0,0,0,.65)]">
+          <div className="flex items-start gap-3 p-3.5">
+            <i className="mt-1.5 size-2.5 shrink-0 rounded-full" style={{ background: dot(toast.severity) }} />
+            <div className="min-w-0 flex-1">
+              <div className="text-[13px] font-semibold text-main">{toast.title}</div>
+              <p className="mt-0.5 line-clamp-2 text-[12px] text-muted">{toast.message}</p>
+              {toast.link ? (
+                <Link
+                  href={toast.link}
+                  onClick={() => setToast(null)}
+                  className="mt-2 inline-block text-[12px] font-semibold text-accent hover:underline"
+                >
+                  Відкрити →
+                </Link>
+              ) : null}
+            </div>
+            <button onClick={() => setToast(null)} className="text-faint hover:text-main cursor-pointer">
+              <X size={14} />
+            </button>
           </div>
         </div>
       )}

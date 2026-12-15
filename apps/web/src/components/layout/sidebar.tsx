@@ -111,7 +111,42 @@ export function Sidebar({ user, mobileOpen = false, onNavigate }: { user: User; 
 
   const openTasksCount = tasksOv ? tasksOv.stats.inbox + tasksOv.stats.todo + tasksOv.stats.in_progress : undefined;
   const shopOn = hasSectionAccess(user, "shop");
-  const { data: shopOrders } = useSWR<{ new: number }>(shopOn ? "/api/shop/orders/summary" : null, fetcher, { refreshInterval: 20000 });
+  const { data: shopSummary } = useSWR<{
+    new: number;
+    recent_sales: number;
+    pending_deposits: number;
+    recent_deposits: number;
+    latest_order_at: string | null;
+    latest_deposit_at: string | null;
+  }>(shopOn ? "/api/shop/orders/summary" : null, fetcher, { refreshInterval: 15000 });
+
+  const [seenOrderTs, setSeenOrderTs] = useState(0);
+  const [seenDepositTs, setSeenDepositTs] = useState(0);
+
+  useEffect(() => {
+    try {
+      setSeenOrderTs(Number(localStorage.getItem("fbr_shop_orders_seen")) || 0);
+      setSeenDepositTs(Number(localStorage.getItem("fbr_shop_deposits_seen")) || 0);
+    } catch {}
+  }, []);
+
+  useEffect(() => {
+    const now = Date.now();
+    if (path.startsWith("/store/orders")) {
+      setSeenOrderTs(now);
+      try { localStorage.setItem("fbr_shop_orders_seen", String(now)); } catch {}
+    }
+    if (path.startsWith("/store/customers")) {
+      setSeenDepositTs(now);
+      try { localStorage.setItem("fbr_shop_deposits_seen", String(now)); } catch {}
+    }
+  }, [path]);
+
+  const hasUnreadOrder = Boolean(shopSummary?.latest_order_at && Date.parse(shopSummary.latest_order_at) > seenOrderTs);
+  const hasUnreadDeposit = Boolean(shopSummary?.latest_deposit_at && Date.parse(shopSummary.latest_deposit_at) > seenDepositTs);
+  const ordersBadge = (shopSummary?.new || 0) + (hasUnreadOrder && !shopSummary?.new ? Math.max(1, shopSummary?.recent_sales || 1) : 0);
+  const depositsBadge = (shopSummary?.pending_deposits || 0) + (hasUnreadDeposit && !shopSummary?.pending_deposits ? Math.max(1, shopSummary?.recent_deposits || 1) : 0);
+  const shopTotalBadge = ordersBadge + depositsBadge;
 
   const allItems = [
     { key: "dashboard", href: "/dashboard", label: "Дашборд", icon: LayoutGrid },
@@ -126,7 +161,7 @@ export function Sidebar({ user, mobileOpen = false, onNavigate }: { user: User; 
       icon: Wallet,
       count: d ? Object.entries(d.funnel).reduce((s, [, v]) => s + v, 0) : undefined,
     },
-    { key: "shop", href: "/store", label: "Магазин", icon: ShoppingBag, badge: shopOrders?.new || undefined },
+    { key: "shop", href: "/store", label: "Магазин", icon: ShoppingBag, badge: shopTotalBadge || undefined },
     { key: "kanban", href: "/kanban", label: "Етапи (Канбан)", icon: Columns3 },
     { key: "import", href: "/import", label: "Імпорт замовлення", icon: Upload },
     { key: "adspower", href: "/adspower", label: "AdsPower", icon: MonitorPlay },
@@ -236,7 +271,10 @@ export function Sidebar({ user, mobileOpen = false, onNavigate }: { user: User; 
                 <div className="mb-1 ml-9 mt-1 flex flex-col gap-0.5">
                   {[
                     { href: "/store", label: "Позиції" },
-                    { href: "/store/orders", label: "Замовлення", badge: shopOrders?.new || undefined },
+                    { href: "/store/orders", label: "Замовлення", badge: ordersBadge || undefined },
+                    { href: "/store/customers", label: "Покупці й оплати", badge: depositsBadge || undefined },
+                    { href: "/store/analytics", label: "Аналітика" },
+                    { href: "/store/settings", label: "Налаштування" },
                   ].map((sub) => {
                     const subActive = sub.href === "/store" ? path === "/store" : path.startsWith(sub.href);
                     return (
