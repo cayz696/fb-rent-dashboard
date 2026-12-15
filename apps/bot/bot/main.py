@@ -62,6 +62,7 @@ def _main_kb(webapp_url: str) -> InlineKeyboardMarkup:
     rows: list[list[InlineKeyboardButton]] = []
     if webapp_url and webapp_url.startswith("https://"):
         rows.append([InlineKeyboardButton(text="🛍 Открыть магазин (Mini App)", web_app=WebAppInfo(url=webapp_url))])
+        rows.append([InlineKeyboardButton(text="🌐 Открыть сайт в браузере", url=webapp_url)])
     rows.append([
         InlineKeyboardButton(text="📦 Каталог", callback_data="menu:catalog"),
         InlineKeyboardButton(text="💰 Баланс", callback_data="menu:balance"),
