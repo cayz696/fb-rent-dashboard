@@ -42,7 +42,7 @@ export default async function ShopHome() {
         </div>
 
         <div className="relative z-10 grid items-end gap-8 md:grid-cols-[1.15fr_0.85fr]">
-          <div className="shop-rise">
+          <div className="shop-rise min-w-0">
             <div className="inline-flex items-center gap-2 rounded-full border border-accent/30 bg-accent/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-accent-light">
               <span className="shop-pulse-dot !size-1.5" />
               Только Facebook · {totalReady} шт. на складе
@@ -180,40 +180,40 @@ export default async function ShopHome() {
       </section>
 
       <section id="delivery" className="mx-auto max-w-6xl px-4 pb-14">
-        <div className="shop-file p-6 md:p-8">
-          <div className="grid gap-6 md:grid-cols-[0.9fr_1.1fr] md:items-center">
-            <div>
+        <div className="shop-file p-4 sm:p-6 md:p-8">
+          <div className="grid gap-5 md:grid-cols-[0.9fr_1.1fr] md:items-center md:gap-6">
+            <div className="min-w-0">
               <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-accent">Автовыдача в Telegram</p>
-              <h2 className="mt-2 text-[24px] font-semibold tracking-tight md:text-[30px]">Как выглядит файл заказа</h2>
-              <p className="mt-3 text-[14px] leading-relaxed text-muted">
+              <h2 className="mt-2 text-[22px] font-semibold tracking-tight sm:text-[26px] md:text-[30px]">Как выглядит файл заказа</h2>
+              <p className="mt-2.5 text-[14px] leading-relaxed text-muted">
                 После списания с баланса бот мгновенно присылает <span className="font-mono text-main">order_номер.txt</span>. Каждая строка — один аккаунт, поля разделены двоеточием.
               </p>
             </div>
-            <div className="rounded-2xl border border-line bg-bg/90 p-4 font-mono text-[12px] leading-relaxed">
-              <div className="mb-3 flex items-center justify-between border-b border-divider pb-2 text-[11px] text-faint">
-                <span className="flex items-center gap-1.5">
-                  <span className="size-2.5 rounded-full bg-red-400/70" />
-                  <span className="size-2.5 rounded-full bg-amber-400/70" />
-                  <span className="size-2.5 rounded-full bg-emerald-400/70" />
-                  <span className="ml-1 text-accent-light">order_18421.txt</span>
+            <div className="min-w-0 max-w-full overflow-hidden rounded-2xl border border-line bg-bg/90 p-3.5 font-mono text-[12px] leading-relaxed sm:p-4">
+              <div className="mb-3 flex items-center justify-between gap-2 border-b border-divider pb-2 text-[11px] text-faint">
+                <span className="flex min-w-0 items-center gap-1.5">
+                  <span className="size-2.5 shrink-0 rounded-full bg-red-400/80" />
+                  <span className="size-2.5 shrink-0 rounded-full bg-amber-400/80" />
+                  <span className="size-2.5 shrink-0 rounded-full bg-emerald-400/80" />
+                  <span className="ml-1 truncate text-accent-light">order_18421.txt</span>
                 </span>
-                <span>UTF-8</span>
+                <span className="shrink-0">UTF-8</span>
               </div>
-              <div className="overflow-x-auto whitespace-nowrap text-muted">
+              <div className="break-all text-muted">
                 <span className="text-main">fb_user_01</span>:
                 <span className="text-accent-light">P@ss9921</span>:
-                <span className="text-sky-300">mail01@gmx.net</span>:
-                <span className="text-sky-200/80">MailPass7</span>:
+                <span className="shop-code-blue">mail01@gmx.net</span>:
+                <span className="shop-code-cyan">MailPass7</span>:
                 <span className="text-success">100084920194821</span>:
-                <span className="text-purple-300">JBSWY3DPEHPK3PXP</span>
+                <span className="shop-code-purple">JBSWY3DPEHPK3PXP</span>
               </div>
-              <div className="mt-3 flex flex-wrap gap-1.5 font-sans text-[11px]">
+              <div className="mt-3 flex flex-wrap gap-1.5 font-sans text-[11px] font-medium">
                 <span className="rounded-full border border-line px-2 py-0.5 text-main">1. логин</span>
                 <span className="rounded-full border border-line px-2 py-0.5 text-accent-light">2. пароль</span>
-                <span className="rounded-full border border-line px-2 py-0.5 text-sky-300">3. почта</span>
-                <span className="rounded-full border border-line px-2 py-0.5 text-sky-200/80">4. пароль почты</span>
+                <span className="rounded-full border border-line px-2 py-0.5 shop-code-blue">3. почта</span>
+                <span className="rounded-full border border-line px-2 py-0.5 shop-code-cyan">4. пароль почты</span>
                 <span className="rounded-full border border-line px-2 py-0.5 text-success">5. FB ID</span>
-                <span className="rounded-full border border-line px-2 py-0.5 text-purple-300">6. 2FA секрет</span>
+                <span className="rounded-full border border-line px-2 py-0.5 shop-code-purple">6. 2FA секрет</span>
               </div>
             </div>
           </div>

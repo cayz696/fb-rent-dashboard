@@ -31,7 +31,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
         <Link href={`/shop/c/${product.category}`} className="hover:text-main">{category?.title}</Link>
       </nav>
       <div className="mt-5 grid items-start gap-6 md:grid-cols-[1.2fr_0.8fr]">
-        <article>
+        <article className="min-w-0">
           <p className="text-[12px] uppercase tracking-[0.16em] text-faint">{product.geo}</p>
           <h1 className="mt-2 text-balance text-[30px] font-semibold leading-tight tracking-tight md:text-[42px]">{product.title}</h1>
           <div className="mt-4 flex flex-wrap gap-1.5">
