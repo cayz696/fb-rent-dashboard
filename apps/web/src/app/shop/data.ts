@@ -5,6 +5,7 @@ export type ShopCategory = {
 };
 
 export type ShopProduct = {
+  id?: string;
   slug: string;
   category: string;
   title: string;

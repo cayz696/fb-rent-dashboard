@@ -1,3 +1,4 @@
+import { ArrowRight, ChevronDown, FileText, ShieldCheck, Sparkles, Zap } from "lucide-react";
 import Link from "next/link";
 import { PriceTape, ProductCard } from "./cards";
 import { CATEGORIES } from "./data";
@@ -8,15 +9,15 @@ export const dynamic = "force-dynamic";
 const FAQ = [
   {
     q: "Что приходит после оплаты?",
-    a: "Файл order_номер.txt в чат Telegram. В каждой строке один аккаунт: логин, пароль, почта, пароль почты, ID профиля и секрет 2FA.",
+    a: "Файл order_номер.txt в чат Telegram и в личный кабинет. В каждой строке один аккаунт: логин, пароль, почта, пароль почты, ID профиля и секрет 2FA.",
   },
   {
     q: "Чем платить?",
-    a: "USDT с баланса, привязанного к вашему Telegram ID. Счёт создаёт касса, повтор одного и того же платежа баланс не удваивает.",
+    a: "USDT с баланса, привязанного к вашему Telegram ID. Пополнение идёт напрямую на кошелёк (TRC-20 / TON / BEP-20) по уникальной сумме с автоматическим зачислением.",
   },
   {
     q: "Сколько ждать файл?",
-    a: "Позиция в наличии списывается сразу, и файл уходит в тот же чат. Если штук не хватает, заказ не создаётся.",
+    a: "Позиция в наличии списывается атомарно за секунду, и файл сразу уходит в чат с ботом. Если штук не хватает, баланс не списывается.",
   },
   {
     q: "Что с заменой?",
@@ -29,66 +30,132 @@ export default async function ShopHome() {
   const ads = offers.filter((item) => item.category === "facebook-ads");
   const featured = ads.find((item) => item.stock > 0) ?? ads[0];
   const shelf = [...ads].sort((a, b) => b.stock - a.stock).slice(0, 6);
+  const totalReady = offers.reduce((acc, item) => acc + Math.max(0, item.stock), 0);
+
   return (
     <main>
-      <section className="shop-hero mx-auto grid max-w-6xl items-end gap-10 px-4 pb-8 pt-10 md:grid-cols-[1.15fr_0.85fr] md:pb-14 md:pt-16">
-        <div className="shop-hero-glow" aria-hidden />
-        <div className="shop-rise relative">
-          <p className="text-[12px] font-semibold uppercase tracking-[0.18em] text-accent">Только Facebook</p>
-          <h1 className="mt-3 max-w-xl text-[40px] font-semibold leading-[0.98] tracking-tight md:text-[68px]">
-            Аккаунт приходит файлом
-          </h1>
-          <p className="mt-5 max-w-md text-[16px] leading-relaxed text-muted">
-            Выбираете позицию, платите USDT и забираете order_номер.txt в Telegram. На витрине гео, фарм и остаток. Логина до оплаты нет.
-          </p>
-          <div className="mt-7 flex flex-col gap-3 sm:flex-row">
-            <Link href="/shop/c/facebook-ads" className="inline-flex h-12 items-center justify-center rounded-full bg-accent px-5 text-[15px] font-semibold text-on-accent">
-              Открыть каталог
-            </Link>
-            <Link href="#delivery" className="inline-flex h-12 items-center justify-center rounded-full border border-line-strong px-5 text-[15px] font-semibold">
-              Как выглядит файл
-            </Link>
-          </div>
+      <section className="shop-hero mx-auto max-w-6xl px-4 pb-10 pt-8 md:pb-16 md:pt-14">
+        <div className="shop-hero-bg" aria-hidden>
+          <div className="shop-grid-overlay" />
+          <div className="shop-orb shop-orb-1" />
+          <div className="shop-orb shop-orb-2" />
         </div>
-        {featured ? (
-        <Link href={`/shop/p/${featured.slug}`} className="shop-card shop-rise relative block min-h-0" style={{ animationDelay: "80ms" }}>
-          <div className="flex items-center justify-between text-[12px] text-faint">
-            <span>{featured.stock > 0 ? "Сейчас в наличии" : "Позиция каталога"}</span>
-            <span className={featured.stock > 0 ? "text-success" : "text-faint"}>{featured.stock > 0 ? `${featured.stock} шт.` : "нет в наличии"}</span>
+
+        <div className="relative z-10 grid items-end gap-8 md:grid-cols-[1.15fr_0.85fr]">
+          <div className="shop-rise">
+            <div className="inline-flex items-center gap-2 rounded-full border border-accent/30 bg-accent/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-accent-light">
+              <span className="shop-pulse-dot !size-1.5" />
+              Только Facebook · {totalReady} шт. на складе
+            </div>
+            <h1 className="shop-gradient-text mt-4 max-w-xl text-[38px] font-semibold leading-[1.0] tracking-tight md:text-[66px]">
+              Аккаунт приходит файлом за секунду
+            </h1>
+            <p className="mt-5 max-w-md text-[15px] leading-relaxed text-muted md:text-[16px]">
+              Выбираете позицию, платите USDT с баланса и мгновенно забираете <span className="font-mono text-main">order_номер.txt</span> в Telegram. Логины до оплаты скрыты.
+            </p>
+            <div className="mt-7 flex flex-col gap-3 sm:flex-row">
+              <Link
+                href="/shop/c/facebook-ads"
+                className="shop-btn-primary inline-flex h-12 items-center justify-center gap-2 rounded-full px-6 text-[15px] font-semibold"
+              >
+                Открыть каталог
+                <ArrowRight size={16} />
+              </Link>
+              <Link
+                href="#delivery"
+                className="inline-flex h-12 items-center justify-center gap-2 rounded-full border border-line-strong bg-surface/60 px-6 text-[15px] font-semibold backdrop-blur-md transition-colors hover:border-accent"
+              >
+                <FileText size={16} className="text-accent" />
+                Как выглядит файл
+              </Link>
+            </div>
+
+            <div className="mt-7 grid grid-cols-3 gap-2.5 sm:max-w-md">
+              <div className="rounded-2xl border border-line bg-surface/70 px-3 py-2.5 backdrop-blur-md">
+                <div className="flex items-center gap-1.5 text-[11px] text-faint">
+                  <Zap size={12} className="text-accent" /> Выдача
+                </div>
+                <div className="mt-1 font-mono text-[14px] font-semibold">~1 сек</div>
+              </div>
+              <div className="rounded-2xl border border-line bg-surface/70 px-3 py-2.5 backdrop-blur-md">
+                <div className="flex items-center gap-1.5 text-[11px] text-faint">
+                  <Sparkles size={12} className="text-accent" /> Оплата
+                </div>
+                <div className="mt-1 font-mono text-[14px] font-semibold">USDT</div>
+              </div>
+              <div className="rounded-2xl border border-line bg-surface/70 px-3 py-2.5 backdrop-blur-md">
+                <div className="flex items-center gap-1.5 text-[11px] text-faint">
+                  <ShieldCheck size={12} className="text-success" /> Гарантия
+                </div>
+                <div className="mt-1 font-mono text-[14px] font-semibold">24 часа</div>
+              </div>
+            </div>
           </div>
-          <h2 className="mt-4 text-[26px] font-semibold leading-tight tracking-tight">{featured.title}</h2>
-          <div className="mt-4 flex flex-wrap gap-1.5">
-            {featured.tags.map((tag) => (
-              <span key={tag} className="rounded-full border border-line px-2 py-0.5 text-[11px] text-muted">{tag}</span>
-            ))}
-          </div>
-          <div className="mt-8 rounded-2xl border border-line bg-inset px-3 py-3">
-            <div className="text-[11px] uppercase tracking-[0.14em] text-faint">Файл после оплаты</div>
-            <div className="mt-1 font-mono text-[13px] text-accent-light">order_18421.txt</div>
-          </div>
-        </Link>
-        ) : null}
+
+          {featured ? (
+            <Link
+              href={`/shop/p/${featured.slug}`}
+              className="shop-card shop-rise relative block min-h-0"
+              style={{ animationDelay: "90ms" }}
+            >
+              <div className="relative z-10 flex items-center justify-between text-[12px]">
+                <span className="text-faint">{featured.stock > 0 ? "Хит в наличии" : "Позиция каталога"}</span>
+                <span className={`inline-flex items-center gap-1.5 font-semibold ${featured.stock > 0 ? "text-success" : "text-faint"}`}>
+                  {featured.stock > 0 ? <span className="shop-pulse-dot !size-1.5" /> : null}
+                  {featured.stock > 0 ? `${featured.stock} шт.` : "нет в наличии"}
+                </span>
+              </div>
+              <h2 className="relative z-10 mt-4 text-[24px] font-semibold leading-tight tracking-tight md:text-[26px]">
+                {featured.title}
+              </h2>
+              <div className="relative z-10 mt-4 flex flex-wrap gap-1.5">
+                {featured.tags.map((tag) => (
+                  <span key={tag} className="rounded-full border border-line bg-inset/70 px-2.5 py-0.5 text-[11px] text-muted">
+                    {tag}
+                  </span>
+                ))}
+              </div>
+              <div className="relative z-10 mt-6 flex items-baseline justify-between">
+                <span className="font-mono text-[28px] font-semibold text-accent-light">{featured.price.toFixed(2)} USDT</span>
+                <span className="text-[12px] text-faint">за 1 шт.</span>
+              </div>
+              <div className="relative z-10 mt-5 rounded-2xl border border-line bg-inset/90 px-3.5 py-3">
+                <div className="flex items-center justify-between text-[11px] uppercase tracking-[0.14em] text-faint">
+                  <span>Файл после оплаты</span>
+                  <span className="text-success">Telegram Bot</span>
+                </div>
+                <div className="mt-1 font-mono text-[13px] text-accent-light">order_18421.txt</div>
+              </div>
+            </Link>
+          ) : null}
+        </div>
       </section>
 
       <PriceTape products={ads} />
 
       <section className="mx-auto max-w-6xl px-4 py-12">
         <div className="flex items-end justify-between gap-4">
-          <h2 className="text-[28px] font-semibold tracking-tight">Разделы</h2>
+          <h2 className="text-[26px] font-semibold tracking-tight md:text-[28px]">Разделы</h2>
+          <Link href="/shop/c/facebook-ads" className="text-[13px] font-medium text-accent-light hover:underline">
+            Все позиции →
+          </Link>
         </div>
-        <div className="mt-5 flex gap-3 overflow-x-auto pb-1 md:grid md:grid-cols-5 md:overflow-visible">
-          {CATEGORIES.map((category) => {
+        <div className="mt-5 flex gap-3 overflow-x-auto pb-2 md:grid md:grid-cols-5 md:overflow-visible">
+          {CATEGORIES.map((category, index) => {
             const rows = offers.filter((item) => item.category === category.slug);
             const ready = rows.filter((item) => item.stock > 0).length;
             return (
               <Link
                 key={category.slug}
                 href={`/shop/c/${category.slug}`}
-                className="min-w-[180px] rounded-2xl border border-line bg-surface px-4 py-4 md:min-w-0"
+                className="shop-cat-card shop-rise min-w-[185px] px-4 py-4 md:min-w-0"
+                style={{ animationDelay: `${index * 55}ms` }}
               >
-                <div className="text-[18px] font-semibold tracking-tight">{category.title}</div>
+                <div className="text-[17px] font-semibold tracking-tight">{category.title}</div>
                 <p className="mt-1 text-[13px] text-muted">{category.text}</p>
-                <p className="mt-4 font-mono text-[12px] text-accent-light">{rows.length} позиций{ready ? ` · ${ready} в наличии` : ""}</p>
+                <p className="mt-4 font-mono text-[12px] text-accent-light">
+                  {rows.length} поз.{ready ? ` · ${ready} в наличии` : ""}
+                </p>
               </Link>
             );
           })}
@@ -98,77 +165,73 @@ export default async function ShopHome() {
       <section className="mx-auto max-w-6xl px-4 pb-14">
         <div className="flex items-end justify-between gap-4">
           <div>
-            <h2 className="text-[28px] font-semibold tracking-tight">Facebook ADS</h2>
-            <p className="mt-1 text-[14px] text-muted">Гео, цена и состав. Остаток обновляется из дашборда.</p>
+            <h2 className="text-[26px] font-semibold tracking-tight md:text-[28px]">Витрина Facebook ADS</h2>
+            <p className="mt-1 text-[14px] text-muted">Актуальные остатки обновляются в реальном времени.</p>
           </div>
-          <Link href="/shop/c/facebook-ads" className="shrink-0 text-[13px] font-semibold text-accent">
-            Все
+          <Link href="/shop/c/facebook-ads" className="hidden text-[13px] font-semibold text-accent-light hover:underline sm:inline">
+            Открыть весь раздел →
           </Link>
         </div>
-        <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {shelf.map((product) => (
-            <ProductCard key={product.slug} product={product} />
+        <div className="mt-5 grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+          {shelf.map((item, idx) => (
+            <ProductCard key={item.slug} product={item} index={idx} />
           ))}
         </div>
       </section>
 
-      <section id="delivery" className="border-t border-divider">
-        <div className="mx-auto grid max-w-6xl gap-8 px-4 py-14 md:grid-cols-2 md:items-center">
-          <div>
-            <h2 className="text-[32px] font-semibold leading-tight tracking-tight">Один файл на заказ</h2>
-            <p className="mt-3 text-[15px] leading-relaxed text-muted">
-              Сколько штук купили, столько строк в файле. Пароли не лежат на странице и не светятся в каталоге.
-            </p>
-            <ol className="mt-6 space-y-3 text-[14px]">
-              {[
-                "Входите через Telegram, баланс сидит на вашем ID.",
-                "Пополняете USDT. Касса сама видит платёж.",
-                "Берёте позицию и количество. Остаток списывается сразу.",
-                "Бот присылает order_номер.txt документом.",
-              ].map((step, index) => (
-                <li key={step} className="flex gap-3">
-                  <span className="font-mono text-[12px] text-accent">{String(index + 1).padStart(2, "0")}</span>
-                  <span className="text-muted">{step}</span>
-                </li>
-              ))}
-            </ol>
-          </div>
-          <div className="shop-file p-4">
-            <div className="flex items-center gap-2 border-b border-divider pb-3">
-              <span className="size-2.5 rounded-full bg-[#ef6b5a]" />
-              <span className="size-2.5 rounded-full bg-[#e8a23a]" />
-              <span className="size-2.5 rounded-full bg-[#3dd68c]" />
-              <span className="ml-2 font-mono text-[12px] text-faint">order_18421.txt</span>
+      <section id="delivery" className="mx-auto max-w-6xl px-4 pb-14">
+        <div className="shop-file p-6 md:p-8">
+          <div className="grid gap-6 md:grid-cols-[0.9fr_1.1fr] md:items-center">
+            <div>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-accent">Автовыдача в Telegram</p>
+              <h2 className="mt-2 text-[24px] font-semibold tracking-tight md:text-[30px]">Как выглядит файл заказа</h2>
+              <p className="mt-3 text-[14px] leading-relaxed text-muted">
+                После списания с баланса бот мгновенно присылает <span className="font-mono text-main">order_номер.txt</span>. Каждая строка — один аккаунт, поля разделены двоеточием.
+              </p>
             </div>
-            <div className="mt-4 space-y-2 font-mono text-[12px] leading-relaxed text-muted sm:text-[13px]">
-              {[
-                "login:••••••:mail:••••••:6159••••:••••",
-                "login:••••••:mail:••••••:6158••••:••••",
-                "login:••••••:mail:••••••:6157••••:••••",
-              ].map((line) => (
-                <p key={line} className="truncate">
-                  {line}
-                </p>
-              ))}
+            <div className="rounded-2xl border border-line bg-bg/90 p-4 font-mono text-[12px] leading-relaxed">
+              <div className="mb-3 flex items-center justify-between border-b border-divider pb-2 text-[11px] text-faint">
+                <span className="flex items-center gap-1.5">
+                  <span className="size-2.5 rounded-full bg-red-400/70" />
+                  <span className="size-2.5 rounded-full bg-amber-400/70" />
+                  <span className="size-2.5 rounded-full bg-emerald-400/70" />
+                  <span className="ml-1 text-accent-light">order_18421.txt</span>
+                </span>
+                <span>UTF-8</span>
+              </div>
+              <div className="overflow-x-auto whitespace-nowrap text-muted">
+                <span className="text-main">fb_user_01</span>:
+                <span className="text-accent-light">P@ss9921</span>:
+                <span className="text-sky-300">mail01@gmx.net</span>:
+                <span className="text-sky-200/80">MailPass7</span>:
+                <span className="text-success">100084920194821</span>:
+                <span className="text-purple-300">JBSWY3DPEHPK3PXP</span>
+              </div>
+              <div className="mt-3 flex flex-wrap gap-1.5 font-sans text-[11px]">
+                <span className="rounded-full border border-line px-2 py-0.5 text-main">1. логин</span>
+                <span className="rounded-full border border-line px-2 py-0.5 text-accent-light">2. пароль</span>
+                <span className="rounded-full border border-line px-2 py-0.5 text-sky-300">3. почта</span>
+                <span className="rounded-full border border-line px-2 py-0.5 text-sky-200/80">4. пароль почты</span>
+                <span className="rounded-full border border-line px-2 py-0.5 text-success">5. FB ID</span>
+                <span className="rounded-full border border-line px-2 py-0.5 text-purple-300">6. 2FA секрет</span>
+              </div>
             </div>
           </div>
         </div>
       </section>
 
-      <section id="faq" className="border-t border-divider">
-        <div className="mx-auto max-w-6xl px-4 py-14">
-          <h2 className="text-[28px] font-semibold tracking-tight">Вопросы</h2>
-          <div className="mt-4 divide-y divide-divider border-y border-divider">
-            {FAQ.map((item) => (
-              <details key={item.q} className="group py-4">
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-[16px] font-semibold">
-                  {item.q}
-                  <span className="text-faint transition-transform group-open:rotate-45">+</span>
-                </summary>
-                <p className="mt-2 max-w-3xl text-[14px] leading-relaxed text-muted">{item.a}</p>
-              </details>
-            ))}
-          </div>
+      <section id="faq" className="mx-auto max-w-6xl px-4 pb-16">
+        <h2 className="text-[26px] font-semibold tracking-tight md:text-[28px]">Частые вопросы</h2>
+        <div className="mt-5 grid gap-3 md:grid-cols-2">
+          {FAQ.map((item) => (
+            <details key={item.q} className="group rounded-2xl border border-line bg-surface p-5 transition-colors open:border-accent/40">
+              <summary className="flex cursor-pointer items-center justify-between gap-3 text-[15px] font-semibold">
+                <span>{item.q}</span>
+                <ChevronDown size={16} className="shrink-0 text-faint transition-transform duration-200 group-open:rotate-180 group-open:text-accent" />
+              </summary>
+              <p className="mt-3 text-[14px] leading-relaxed text-muted">{item.a}</p>
+            </details>
+          ))}
         </div>
       </section>
     </main>

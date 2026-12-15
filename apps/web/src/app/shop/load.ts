@@ -11,6 +11,7 @@ export async function loadOffers(): Promise<ShopProduct[]> {
     return rows.map((row) => {
       const item = row as Partial<ShopProduct>;
       return {
+        id: item.id ? String(item.id) : undefined,
         slug: String(item.slug ?? ""),
         category: String(item.category ?? ""),
         title: String(item.title ?? ""),

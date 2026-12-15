@@ -11,7 +11,9 @@ import { StoreNav } from "../nav";
 type Offer = { id: string; title: string; geo: string; price: number; active: boolean };
 type Order = {
   id: string;
+  order_number: number | null;
   offer_id: string | null;
+  customer_id: string | null;
   title: string;
   geo: string;
   qty: number;
@@ -21,6 +23,8 @@ type Order = {
   contact: string;
   note: string;
   status: string;
+  delivery_status: string;
+  refunded_at: string | null;
   created_at: string;
 };
 
@@ -58,6 +62,27 @@ export default function StoreOrdersPage() {
   async function setOrderStatus(row: Order, next: string) {
     await api(`/shop/orders/${row.id}`, { method: "PATCH", body: { status: next } });
     mutate();
+  }
+
+  async function resendFile(row: Order) {
+    try {
+      const res = await api<{ sent: boolean }>(`/shop/orders/${row.id}/resend`, { method: "POST" });
+      window.alert(res.sent ? "Файл повторно відправлено покупцю в Telegram." : "Не вдалося відправити в Telegram (перевірте SHOP_BOT_TOKEN).");
+      mutate();
+    } catch (err) {
+      window.alert((err as Error).message);
+    }
+  }
+
+  async function refundOrder(row: Order) {
+    const note = window.prompt(`Повернути ${Number(row.total).toFixed(2)} USDT на баланс покупця? Причина (необов'язково):`, "Заміна за 24г");
+    if (note === null) return;
+    try {
+      await api(`/shop/orders/${row.id}/refund`, { method: "POST", body: { note } });
+      mutate();
+    } catch (err) {
+      window.alert((err as Error).message);
+    }
   }
 
   async function createOrder() {
@@ -108,13 +133,16 @@ export default function StoreOrdersPage() {
                   <th className="px-5 py-3">Шт.</th>
                   <th className="px-5 py-3">Сума</th>
                   <th className="px-5 py-3">Покупець</th>
-                  <th className="px-5 py-3">Статус</th>
+                  <th className="px-5 py-3">Статус / TG</th>
                 </tr>
               </thead>
               <tbody>
                 {rows.map((row) => (
                   <tr key={row.id} className="border-b border-divider last:border-0">
-                    <td className="px-5 py-3.5 whitespace-nowrap text-muted">{new Date(row.created_at).toLocaleString("uk-UA", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</td>
+                    <td className="px-5 py-3.5 whitespace-nowrap text-muted">
+                      <div>{new Date(row.created_at).toLocaleString("uk-UA", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</div>
+                      {row.order_number ? <div className="font-mono text-[11px] text-accent">#{row.order_number}</div> : null}
+                    </td>
                     <td className="px-5 py-3.5">
                       <div className="font-semibold">{row.title}</div>
                       <div className="text-[12px] text-faint">{row.geo}{row.note ? ` · ${row.note}` : ""}</div>
@@ -126,11 +154,29 @@ export default function StoreOrdersPage() {
                       <div className="text-[12px] text-faint">{row.contact}</div>
                     </td>
                     <td className="px-5 py-3.5">
-                      {write ? (
-                        <Select className="h-8 w-36 text-[12px]" value={row.status} onChange={(event) => setOrderStatus(row, event.target.value)}>
-                          {STATUSES.filter((item) => item.key).map((item) => <option key={item.key} value={item.key}>{STATUS_LABEL[item.key]}</option>)}
-                        </Select>
-                      ) : STATUS_LABEL[row.status] ?? row.status}
+                      <div className="flex flex-wrap items-center gap-2">
+                        {write ? (
+                          <Select className="h-8 w-32 text-[12px]" value={row.status} onChange={(event) => setOrderStatus(row, event.target.value)}>
+                            {STATUSES.filter((item) => item.key).map((item) => <option key={item.key} value={item.key}>{STATUS_LABEL[item.key]}</option>)}
+                          </Select>
+                        ) : STATUS_LABEL[row.status] ?? row.status}
+                        {row.delivery_status === "sent" ? <span className="text-[11px] text-emerald-400">TG ✓</span> : null}
+                        {row.delivery_status === "failed" ? <span className="text-[11px] text-amber-400">TG помилка</span> : null}
+                        {write && row.customer_id ? (
+                          <>
+                            <button type="button" onClick={() => resendFile(row)} className="cursor-pointer rounded border border-line px-2 py-1 text-[11px] text-muted hover:text-main">
+                              Повтор TG
+                            </button>
+                            {!row.refunded_at ? (
+                              <button type="button" onClick={() => refundOrder(row)} className="cursor-pointer rounded border border-line px-2 py-1 text-[11px] text-amber-300 hover:border-amber-400">
+                                Повернення
+                              </button>
+                            ) : (
+                              <span className="text-[11px] text-faint">повернуто</span>
+                            )}
+                          </>
+                        ) : null}
+                      </div>
                     </td>
                   </tr>
                 ))}

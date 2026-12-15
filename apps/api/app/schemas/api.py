@@ -398,7 +398,9 @@ class ShopOrderPatch(BaseModel):
 
 class ShopOrderOut(BaseModel):
     id: uuid.UUID
+    order_number: int | None = None
     offer_id: uuid.UUID | None
+    customer_id: uuid.UUID | None = None
     title: str
     geo: str
     qty: int
@@ -408,11 +410,87 @@ class ShopOrderOut(BaseModel):
     contact: str
     note: str
     status: str
+    delivery_status: str = "none"
+    delivered_at: datetime | None = None
+    refunded_at: datetime | None = None
     created_at: datetime
 
 
 class ShopOrderSummary(BaseModel):
     new: int
+
+
+class ShopCustomerOut(BaseModel):
+    id: uuid.UUID
+    telegram_id: int
+    username: str
+    first_name: str
+    balance: float
+    total_spent: float
+    orders_count: int
+    created_at: datetime
+    last_seen_at: datetime
+
+
+class ShopWebAppAuthIn(BaseModel):
+    init_data: str = Field(min_length=10, max_length=16000)
+
+
+class ShopBotAuthConfirmIn(BaseModel):
+    token: str = Field(min_length=8, max_length=64)
+    telegram_id: int
+    username: str = ""
+    first_name: str = ""
+
+
+class ShopCheckoutIn(BaseModel):
+    offer_id: uuid.UUID
+    qty: int = Field(ge=1, le=500)
+
+
+class ShopDepositIn(BaseModel):
+    amount: float = Field(gt=0, le=50000)
+    network: str | None = None
+
+
+class ShopDepositOut(BaseModel):
+    id: uuid.UUID
+    customer_id: uuid.UUID
+    network: str
+    wallet_address: str
+    base_amount: float
+    exact_amount: float
+    tx_hash: str | None = None
+    status: str
+    expires_at: datetime
+    paid_at: datetime | None = None
+    created_at: datetime
+
+
+class ShopDepositConfirmIn(BaseModel):
+    tx_hash: str = ""
+
+
+class ShopBalanceAdjustIn(BaseModel):
+    delta: float
+    note: str = Field(default="", max_length=500)
+
+
+class ShopRefundIn(BaseModel):
+    note: str = Field(default="", max_length=500)
+
+
+class ShopSettingsIn(BaseModel):
+    wallet_trc20: str | None = None
+    wallet_bep20: str | None = None
+    wallet_ton: str | None = None
+    default_network: str | None = None
+    min_deposit: float | None = Field(default=None, ge=1, le=10000)
+    deposit_ttl_minutes: int | None = Field(default=None, ge=10, le=180)
+    support_handle: str | None = None
+    bot_username: str | None = None
+    webapp_url: str | None = None
+    low_stock_threshold: int | None = Field(default=None, ge=0, le=1000)
 
 
 class ShopAccountsIn(BaseModel):

@@ -19,7 +19,7 @@ from app.core.security import COOKIE, make_token, read_token, token_remaining
 from app.api.routes import accounts, adspower, auth, bridge, buyers, catalog, clover, dashboard, fbm, finance, imports, notifications, reports, requests, shop, system, tasks, users
 from app.core.db import SessionLocal
 from app.models import Team
-from app.services import buyers_sync, telegram_tasks
+from app.services import buyers_sync, shop_payments, telegram_tasks
 from sqlalchemy import select
 
 
@@ -63,13 +63,28 @@ async def _periodic_telegram_tasks_loop():
         log.exception("telegram live listener crashed")
 
 
+async def _periodic_shop_deposits_loop():
+    """Фонова перевірка вхідних USDT-транзакцій на власний гаманець магазину."""
+    while True:
+        await asyncio.sleep(20)
+        try:
+            with SessionLocal() as db:
+                shop_payments.poll_blockchain_deposits(db)
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            log.exception("shop deposits poll tick failed")
+
+
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     task = None
     tg_task = None
+    dep_task = None
     if not os.environ.get("PYTEST_CURRENT_TEST"):
         task = asyncio.create_task(_periodic_fbm_and_sheets_loop())
         tg_task = asyncio.create_task(_periodic_telegram_tasks_loop())
+        dep_task = asyncio.create_task(_periodic_shop_deposits_loop())
     try:
         yield
     finally:
@@ -77,6 +92,8 @@ async def lifespan(_: FastAPI):
             task.cancel()
         if tg_task:
             tg_task.cancel()
+        if dep_task:
+            dep_task.cancel()
 
 
 app = FastAPI(title="FB Rent API", docs_url="/api/docs", openapi_url="/api/openapi.json", lifespan=lifespan)

@@ -26,6 +26,23 @@ class Settings(BaseSettings):
     fbm_api_url: str = "https://fbm-pay.com"
     fbm_api_key: str = ""
     fbm_proxy: str = ""
+    telegram_bot_token: str = ""
+    telegram_admin_chat_id: str = ""
+    shop_bot_token: str = ""
+    shop_bot_username: str = ""
+    shop_admin_chat_id: str = ""
+    shop_webapp_url: str = ""
+    trongrid_api_key: str = ""
+    bscscan_api_key: str = ""
+    tonapi_key: str = ""
+
+    @property
+    def effective_shop_bot_token(self) -> str:
+        return (self.shop_bot_token or self.telegram_bot_token).strip()
+
+    @property
+    def effective_shop_admin_chat_id(self) -> str:
+        return (self.shop_admin_chat_id or self.telegram_admin_chat_id).strip()
 
 
 settings = Settings()

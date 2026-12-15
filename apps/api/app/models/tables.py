@@ -399,19 +399,37 @@ class ShopAccount(Base):
     __tablename__ = "shop_accounts"
     id: Mapped[uuid.UUID] = pk()
     offer_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("shop_offers.id", ondelete="CASCADE"), index=True)
+    order_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("shop_orders.id", ondelete="SET NULL"), index=True)
     login: Mapped[str] = mapped_column(String(256))
     fb_user_id: Mapped[str] = mapped_column(String(32), unique=True)
     payload: Mapped[str] = mapped_column(Text)
     status: Mapped[str] = mapped_column(String(16), default="available", server_default=text("'available'"))
+    sold_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = ts()
     offer: Mapped[ShopOffer] = relationship(back_populates="accounts")
+
+
+class ShopCustomer(Base):
+    """Покупець магазину (авторизація через Telegram Mini App або бота)."""
+    __tablename__ = "shop_customers"
+    id: Mapped[uuid.UUID] = pk()
+    telegram_id: Mapped[int] = mapped_column(BigInteger, unique=True, index=True)
+    username: Mapped[str] = mapped_column(String(128), default="", server_default=text("''"))
+    first_name: Mapped[str] = mapped_column(String(128), default="", server_default=text("''"))
+    balance: Mapped[Decimal] = mapped_column(Numeric(12, 2), default=Decimal("0.00"), server_default=text("0"))
+    total_spent: Mapped[Decimal] = mapped_column(Numeric(12, 2), default=Decimal("0.00"), server_default=text("0"))
+    orders_count: Mapped[int] = mapped_column(Integer, default=0, server_default=text("0"))
+    created_at: Mapped[datetime] = ts()
+    last_seen_at: Mapped[datetime] = ts()
 
 
 class ShopOrder(Base):
     """Замовлення вітрини. Секретів акаунта тут немає: лише позиція, кількість і контакт."""
     __tablename__ = "shop_orders"
     id: Mapped[uuid.UUID] = pk()
+    order_number: Mapped[int | None] = mapped_column(BigInteger, unique=True, index=True)
     offer_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("shop_offers.id", ondelete="SET NULL"), index=True)
+    customer_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("shop_customers.id", ondelete="SET NULL"), index=True)
     title: Mapped[str] = mapped_column(String(256))
     geo: Mapped[str] = mapped_column(String(64))
     qty: Mapped[int] = mapped_column(Integer)
@@ -421,6 +439,49 @@ class ShopOrder(Base):
     contact: Mapped[str] = mapped_column(String(128), default="", server_default=text("''"))
     note: Mapped[str] = mapped_column(Text, default="", server_default=text("''"))
     status: Mapped[str] = mapped_column(String(16), default="new", server_default=text("'new'"), index=True)
+    delivery_status: Mapped[str] = mapped_column(String(16), default="none", server_default=text("'none'"))
+    delivered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    tg_message_id: Mapped[str] = mapped_column(String(64), default="", server_default=text("''"))
+    refunded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = ts()
+
+
+class ShopDeposit(Base):
+    """Заявка на поповнення балансу USDT на власний гаманець."""
+    __tablename__ = "shop_deposits"
+    id: Mapped[uuid.UUID] = pk()
+    customer_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("shop_customers.id", ondelete="CASCADE"), index=True)
+    network: Mapped[str] = mapped_column(String(16), default="TRC20", server_default=text("'TRC20'"))
+    wallet_address: Mapped[str] = mapped_column(String(128))
+    base_amount: Mapped[Decimal] = mapped_column(Numeric(12, 2))
+    exact_amount: Mapped[Decimal] = mapped_column(Numeric(12, 4), index=True)
+    tx_hash: Mapped[str | None] = mapped_column(String(128), unique=True)
+    status: Mapped[str] = mapped_column(String(16), default="pending", server_default=text("'pending'"), index=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    paid_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = ts()
+
+
+class ShopLedger(Base):
+    """Журнал руху балансу покупця (поповнення, покупки, повернення, ручні корекції)."""
+    __tablename__ = "shop_ledger"
+    id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
+    customer_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("shop_customers.id", ondelete="CASCADE"), index=True)
+    kind: Mapped[str] = mapped_column(String(24), index=True)
+    amount: Mapped[Decimal] = mapped_column(Numeric(12, 2))
+    balance_after: Mapped[Decimal] = mapped_column(Numeric(12, 2))
+    ref_id: Mapped[str] = mapped_column(String(64), default="", server_default=text("''"))
+    note: Mapped[str] = mapped_column(Text, default="", server_default=text("''"))
+    created_at: Mapped[datetime] = ts()
+
+
+class ShopLoginToken(Base):
+    """Одноразовий токен для входу на сайт через deep-link Telegram-бота."""
+    __tablename__ = "shop_login_tokens"
+    token: Mapped[str] = mapped_column(String(64), primary_key=True)
+    customer_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("shop_customers.id", ondelete="CASCADE"))
+    status: Mapped[str] = mapped_column(String(16), default="pending", server_default=text("'pending'"))
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = ts()
 
 
