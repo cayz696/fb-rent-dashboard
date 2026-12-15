@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Download, Loader2, ShieldCheck, Sparkles, Wallet, X } from "lucide-react";
+import { Check, Download, Loader2, Send, ShieldCheck, Sparkles, Wallet, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { money, type ShopProduct } from "./data";
@@ -8,7 +8,7 @@ import { ShopPortal, useShop, type ShopOrderItem } from "./shell";
 
 export function BuyPanel({ product }: { product: ShopProduct }) {
   const router = useRouter();
-  const { customer, openLogin, openTopup, refreshCustomer, haptic } = useShop();
+  const { customer, isMiniApp, openLogin, openTopup, closeMiniApp, refreshCustomer, haptic } = useShop();
   const live = product.stock > 0;
   const [qty, setQty] = useState(1);
   const [buying, setBuying] = useState(false);
@@ -209,16 +209,32 @@ export function BuyPanel({ product }: { product: ShopProduct }) {
                 <h3 className="mt-1 text-[22px] font-semibold">Аккаунты выданы!</h3>
                 <p className="mt-2 text-[14px] leading-relaxed text-muted">
                   {doneOrder.delivery_status === "sent"
-                    ? "Файл order_номер.txt уже отправлен в ваш чат Telegram с ботом."
-                    : "Заказ оплачен. Вы можете скачать файл прямо сейчас кнопкой ниже."}
+                    ? `Файл order_${doneOrder.order_number ?? "file"}.txt уже отправлен в чат с ботом.`
+                    : isMiniApp
+                      ? "Заказ оплачен. Нажмите «Мои заказы», чтобы повторно отправить файл в чат с ботом."
+                      : "Заказ оплачен. Вы можете скачать файл прямо сейчас кнопкой ниже."}
                 </p>
                 <div className="mt-5 flex flex-col gap-2.5">
-                  <a
-                    href={`/api/shop/me/orders/${doneOrder.id}/file`}
-                    className="shop-btn-primary inline-flex h-12 w-full items-center justify-center gap-2 rounded-full text-[15px] font-semibold"
-                  >
-                    <Download size={16} /> Скачать order_{doneOrder.order_number ?? "file"}.txt
-                  </a>
+                  {isMiniApp ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDoneOrder(null);
+                        closeMiniApp();
+                      }}
+                      className="shop-btn-primary inline-flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-full text-[15px] font-semibold"
+                    >
+                      <Send size={16} /> Перейти в чат к файлу
+                    </button>
+                  ) : (
+                    <a
+                      href={`/api/shop/me/orders/${doneOrder.id}/file`}
+                      download={`order_${doneOrder.order_number ?? "file"}.txt`}
+                      className="shop-btn-primary inline-flex h-12 w-full items-center justify-center gap-2 rounded-full text-[15px] font-semibold"
+                    >
+                      <Download size={16} /> Скачать order_{doneOrder.order_number ?? "file"}.txt
+                    </a>
+                  )}
                   <button
                     type="button"
                     onClick={() => setDoneOrder(null)}

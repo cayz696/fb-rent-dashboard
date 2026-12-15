@@ -78,6 +78,7 @@ type TgWebApp = {
   initData?: string;
   ready?: () => void;
   expand?: () => void;
+  close?: () => void;
   setHeaderColor?: (color: string) => void;
   setBackgroundColor?: (color: string) => void;
   BackButton?: {
@@ -101,6 +102,7 @@ type ShopContextValue = {
   openLogin: () => void;
   openTopup: (suggestedAmount?: number) => void;
   openOrders: () => void;
+  closeMiniApp: () => void;
   haptic: (kind?: "light" | "medium" | "success" | "error") => void;
 };
 
@@ -113,6 +115,7 @@ const ShopContext = createContext<ShopContextValue>({
   openLogin: () => {},
   openTopup: () => {},
   openOrders: () => {},
+  closeMiniApp: () => {},
   haptic: () => {},
 });
 
@@ -297,6 +300,10 @@ export function ShopShell({ children }: { children: React.ReactNode }) {
     setOrdersOpen(true);
   }, [customer, haptic]);
 
+  const closeMiniApp = useCallback(() => {
+    getTg()?.close?.();
+  }, []);
+
   async function logout() {
     await fetch("/api/shop/auth/logout", { method: "POST", credentials: "include" });
     setCustomer(null);
@@ -314,6 +321,7 @@ export function ShopShell({ children }: { children: React.ReactNode }) {
         openLogin,
         openTopup,
         openOrders,
+        closeMiniApp,
         haptic,
       }}
     >
@@ -947,19 +955,26 @@ function OrdersSheet({
                   <span className="font-mono font-semibold text-main">{order.total.toFixed(2)} USDT</span>
                 </div>
                 <div className="mt-3 flex flex-wrap gap-2">
-                  <a
-                    href={`/api/shop/me/orders/${order.id}/file`}
-                    className="inline-flex h-8 items-center gap-1.5 rounded-full border border-line-strong px-3 text-[12px] font-semibold hover:border-accent"
-                  >
-                    <Download size={13} /> order_{order.order_number ?? "file"}.txt
-                  </a>
+                  {!isMiniApp ? (
+                    <a
+                      href={`/api/shop/me/orders/${order.id}/file`}
+                      download={`order_${order.order_number ?? "file"}.txt`}
+                      className="inline-flex h-8 items-center gap-1.5 rounded-full border border-line-strong px-3 text-[12px] font-semibold hover:border-accent"
+                    >
+                      <Download size={13} /> order_{order.order_number ?? "file"}.txt
+                    </a>
+                  ) : null}
                   <button
                     type="button"
                     disabled={resending === order.id}
                     onClick={() => resend(order.id)}
-                    className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-line px-3 text-[12px] text-muted hover:text-main"
+                    className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full px-3 text-[12px] font-semibold ${
+                      isMiniApp
+                        ? "border border-accent/50 bg-accent/10 text-accent-light hover:bg-accent/20"
+                        : "border border-line text-muted hover:text-main"
+                    }`}
                   >
-                    <Send size={12} /> {resending === order.id ? "Отправка…" : "В Telegram"}
+                    <Send size={12} /> {resending === order.id ? "Отправка…" : "Отправить файл в бота"}
                   </button>
                 </div>
               </div>
